@@ -4,34 +4,34 @@ stages:
 
 build:
   stage: build
-  image:
-    name: gcr.io/kaniko-project/executor:debug
-    entrypoint: [""]
   only:
     - master
   script:
-    - /kaniko/executor
-      --cache=true
-      --context "${CI_PROJECT_DIR}"
-      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
-      --destination "dcr.faked.org/gitlab-ci/android:${CI_COMMIT_SHORT_SHA}"
+    - |
+      docker buildx build \
+        --label "org.opencontainers.image.version=1.0.0" \
+        --label "org.opencontainers.image.revision=${CI_COMMIT_SHORT_SHA}" \
+        --label "org.opencontainers.image.created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+        -t "dcr.faked.org/gitlab-ci/android:${CI_COMMIT_SHORT_SHA}" .
+  tags:
+    - docker
 
 push_latest:
   stage: push
-  image:
-    name: gcr.io/go-containerregistry/crane:debug
-    entrypoint: [""]
   only:
     - master
   script:
-    - crane copy dcr.faked.org/gitlab-ci/android:${CI_COMMIT_SHORT_SHA} dcr.faked.org/gitlab-ci/android:latest
+    - docker tag dcr.faked.org/gitlab-ci/android:${CI_COMMIT_SHORT_SHA} dcr.faked.org/gitlab-ci/android:latest
+    - docker push dcr.faked.org/gitlab-ci/android:latest
+  tags:
+    - docker
 
 push_tag:
   stage: push
-  image:
-    name: gcr.io/go-containerregistry/crane:debug
-    entrypoint: [""]
   only:
     - tags
   script:
-    - crane copy dcr.faked.org/gitlab-ci/android:${CI_COMMIT_SHORT_SHA} dcr.faked.org/gitlab-ci/android:${CI_COMMIT_TAG}
+    - docker tag dcr.faked.org/gitlab-ci/android:${CI_COMMIT_SHORT_SHA} dcr.faked.org/gitlab-ci/android:${CI_COMMIT_TAG}
+    - docker push dcr.faked.org/gitlab-ci/android:${CI_COMMIT_TAG}
+  tags:
+    - docker
